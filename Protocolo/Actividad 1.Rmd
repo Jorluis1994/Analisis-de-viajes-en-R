@@ -1,0 +1,668 @@
+---
+title: "Actividad 1"
+author: "Jorge Luis Parada Moreno y Daniel Felipe Cepeda Peña"
+date: "2026-06-06"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    number_sections: false
+    theme: cosmo
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# 1. Introducción
+
+En este proyecto se desarrolla un análisis exploratorio de datos utilizando la base de viajes disponible en el archivo `base_viajes.csv`. El propósito es aplicar técnicas básicas de carga, limpieza, transformación y análisis exploratorio de datos en R, con el fin de identificar patrones relevantes asociados al comportamiento de los viajes registrados.
+
+# 2. Planteamiento del problema
+
+El análisis de información de viajes permite identificar comportamientos relacionados con variables operativas, territoriales o de servicio. Sin embargo, antes de realizar cualquier análisis, es necesario revisar la calidad de los datos, identificar valores faltantes, registros duplicados, inconsistencias y posibles valores atípicos.
+
+Por lo tanto, el problema consiste en preparar y analizar la base de viajes para obtener información confiable que permita describir el comportamiento de los registros y generar conclusiones a partir de los datos.
+
+# 3. Objetivo general
+
+Desarrollar un análisis exploratorio de datos sobre la base de viajes, aplicando procesos de carga, revisión, limpieza, análisis descriptivo y visualización en R Markdown.
+
+# 4. Objetivos específicos
+
+- Cargar la base de datos `base_viajes.csv` desde la carpeta Datos.
+- Identificar las dimensiones, estructura y variables disponibles en el conjunto de datos.
+- Seleccionar una variable cuantitativa, una variable cualitativa y una variable territorial o de clasificación.
+- Revisar la existencia de datos faltantes y registros duplicados.
+- Calcular medidas estadísticas descriptivas para la variable cuantitativa seleccionada.
+- Generar tablas y gráficos que permitan interpretar el comportamiento de las variables analizadas.
+- Exportar los resultados principales en la carpeta Resultados.
+- Revisar la variable `km_recorridos`, identificando registros con kilómetros iguales a cero o negativos, dado que estos valores no son lógicos para un viaje registrado y deben ser tratados dentro del proceso de revisión y limpieza de datos.
+
+
+# 5. Selección de variables
+
+De acuerdo con los requerimientos de la actividad, se seleccionan tres tipos de variables para el análisis exploratorio:
+
+- Variable cuantitativa: `km_recorridos`
+- Variable cualitativa: `tipo_ruta`
+- Variable territorial o de ubicación: `destino` se concatena con  `origen` para crear la variable ruta
+
+La variable `km_recorridos` permite analizar la distancia recorrida en los viajes. Esta variable es importante porque puede presentar inconsistencias, como registros con kilómetros iguales a cero o valores negativos, los cuales no serían lógicos dentro de una operación de transporte.
+
+
+
+# 6. Carga de los datos relacionados con viajes y evaluacion de las variables
+```{r}
+list.files("C:/Users/jlparada/OneDrive - TRANSPORTES Y SERVICIOS TRANSER S A/Jorge Luis Parada Moreno/Postgrado/clase/Aprendizaje Automatico para la toma de decisiones/semana 1/Actividad 1/Datos")
+```
+Cargue de las librerias
+```{r}
+library(readr) # Para leer archivos csv
+library(dplyr)
+library(ggplot2)
+```
+Cargue del archivo
+```{r}
+data <- read.csv(
+  "C:/Users/jlparada/OneDrive - TRANSPORTES Y SERVICIOS TRANSER S A/Jorge Luis Parada Moreno/Postgrado/clase/Aprendizaje Automatico para la toma de decisiones/semana 1/Actividad 1/Datos/base_viajes.csv",
+  fileEncoding = "latin1",
+  stringsAsFactors = FALSE
+)
+```
+
+Revision de los datos
+
+
+```{r}
+head(data)
+```
+## 6.1 Revision de los Últimos datos 
+
+```{r}
+tail(data)
+```
+# 6.2 Revision de la dimension de los datos
+
+```{r}
+dim(data)
+```
+La dimension de los datos es de 50210 filas con 18 columnas
+
+
+## 6.3 Nombre de las columnas
+
+
+```{r}
+colnames(data)
+```
+
+## 6.4 Estructura de los datos
+
+```{r}
+str(data)
+```
+Se evidencian 18 columnas con 4 variables enteros,  2 de tipo numerico y 12 de tipo varchar
+
+## 6.5 Variables seleccionadas para el análisis
+
+De acuerdo con los requerimientos de la actividad, se seleccionan las siguientes variables:
+
+- Variable cuantitativa: `km_recorridos`
+- Variable cualitativa: `tipo_ruta`
+- - Variable territorial o de ubicación: `destino` se concatena con  `origen` para crear la variable ruta
+
+```{r}
+data$ruta_origen_destino <- paste(data$origen, data$destino, sep = " - ")
+```
+Creacion de una variable ruta 
+
+```{r}
+head(data[, c("origen", "destino", "ruta_origen_destino")])
+```
+
+
+```{r}
+variables_seleccionadas <- data[, c("km_recorridos", "tipo_ruta", "ruta_origen_destino")]
+```
+
+```{r}
+head(variables_seleccionadas)
+```
+## 6.6 Revisión inicial de la variable km_recorridos
+
+```{r}
+summary(data$km_recorridos)
+```
+Validación de los KM recorridos, si aparecen km en cero, o negativos
+
+```{r}
+km_cero <- sum(data$km_recorridos == 0, na.rm = TRUE)
+km_negativos <- sum(data$km_recorridos < 0, na.rm = TRUE)
+km_mayor_cero <- sum(data$km_recorridos > 0, na.rm = TRUE)
+
+tabla_revision_km <- data.frame(
+  Condicion = c("Km iguales a cero", "Km negativos", "Km mayores a cero"),
+  Frecuencia = c(km_cero, km_negativos, km_mayor_cero)
+)
+
+tabla_revision_km
+```
+
+Hemos validado la informacion de los km y el tipo de datos que contienen cada uno.
+
+```{r}
+registros_km_no_logicos <- data[data$km_recorridos <= 0, ]
+
+head(registros_km_no_logicos)
+```
+Revisamos los primeros registros para los casos en los que las variable KM es igual a cero (0)
+
+```{r}
+dim(registros_km_no_logicos)
+```
+Revision de la cantidad de datos que no tiene sentido, se identifican un total de 4318 resgistros iguales a cero lo cual no tiene sentido ya que son distancias 
+
+
+## 6.7 Revisión inicial de la variable tipo_ruta
+
+```{r}
+tabla_tipo_ruta <- data.frame(sort(table(data$tipo_ruta),
+                                   decreasing = TRUE))
+
+colnames(tabla_tipo_ruta) <- c("Tipo_Ruta", "Frecuencia")
+
+tabla_tipo_ruta
+```
+Evidenciamos que aperecen tipos de ruta en blanco, es decir sin clasificación, un total de 47 registros, esta variable nos permite categorizar los viajes segun las distancias 
+
+```{r}
+dim(tabla_tipo_ruta)
+```
+
+## 6.8 Revisión inicial de la variable ruta_origen_destino
+
+```{r}
+tabla_ruta <- data.frame(sort(table(data$ruta_origen_destino),
+                              decreasing = TRUE))
+
+colnames(tabla_ruta) <- c("Ruta", "Frecuencia")
+
+head(tabla_ruta,20)
+```
+
+Revisando la distribución de las primeras 20 rutas vemos que la informacion esta distribuida de manera equilibrada ya que no se presenta una ruta con una cantidad de registros exagerados..
+
+### Revision de las diferentes rutas. 
+
+```{r}
+length(unique(data$ruta_origen_destino))
+```
+Con la variable rutas para hacer mas llevadera la informacion. Con esto podemos identificar cuantas de las rutas son unicas. 
+
+### Revision de la tabla de frecuencias de acuerdo a la guia
+
+```{r}
+tabla_ruta$Porcentaje <- round(
+  tabla_ruta$Frecuencia / sum(tabla_ruta$Frecuencia) * 100,
+  2
+)
+
+tabla_ruta$Porcentaje_Acumulado <- round(
+  cumsum(tabla_ruta$Frecuencia) / sum(tabla_ruta$Frecuencia) * 100,
+  2
+)
+
+head(tabla_ruta, 20)
+```
+### Revision de la información de las rutas con baja frecuencia 
+
+```{r}
+rutas_baja_frecuencia <- tabla_ruta[tabla_ruta$Frecuencia == 1, ]
+
+head(rutas_baja_frecuencia)
+```
+En la revision de las rutas que aparecen con una baja frecuencia, evidenciamos con la base rutas con un solo viaje, casos que son poco usuales ya que corresponden a registros aislados. 
+
+### Revision de los datos faltantes
+
+```{r}
+tabla_calidad_ruta <- data.frame(
+  Validacion = c(
+    "Origen con NA",
+    "Destino con NA",
+    "Ruta con NA",
+    "Origen vacio",
+    "Destino vacio",
+    "Ruta vacia"
+  ),
+  Frecuencia = c(
+    sum(is.na(data$origen)),
+    sum(is.na(data$destino)),
+    sum(is.na(data$ruta_origen_destino)),
+    sum(trimws(data$origen) == "", na.rm = TRUE),
+    sum(trimws(data$destino) == "", na.rm = TRUE),
+    sum(trimws(data$ruta_origen_destino) == "", na.rm = TRUE)
+  )
+)
+
+tabla_calidad_ruta
+```
+### 
+```{r}
+total_na <- sum(is.na(data))
+
+print(paste("Total de datos perdidos:", total_na))
+```
+### 6.9 Revision de los datos faltantes por columna 
+
+```{r}
+na_por_columna <- colSums(is.na(data))
+
+tabla_na <- data.frame(
+  Columna = names(na_por_columna),
+  Datos_Perdidos = na_por_columna
+)
+
+tabla_na <- rbind(
+  tabla_na,
+  data.frame(Columna = "Total", Datos_Perdidos = total_na)
+)
+
+tabla_na_ordenada <- tabla_na %>%
+  filter(Columna != "Total") %>%
+  arrange(desc(Datos_Perdidos)) %>%
+  rbind(data.frame(Columna = "Total", Datos_Perdidos = total_na))
+
+tabla_na_ordenada
+```
+Para el caso de la informacion de los datos evidenciamos que para las etiquetas no aparecen datos faltantes.
+
+## 6.10 Total de datos duplicados
+
+```{r}
+sum(duplicated(data))
+```
+La revision de duplicados no evidencia dentro del data_set 
+```{r}
+head(data)
+```
+## 6.11 Eliminar filas repetidas como paso, ya que no se evidencian en el dataset
+
+```{r}
+data_sin <- data[!duplicated(data), ]
+
+head(data_sin)
+```
+
+## 6.12 Dimension de los datos sin repetidos
+
+```{r}
+dim(data_sin)
+```
+## 6.13 Eliminacion de datos perdidos
+
+```{r}
+data_limpia <- na.omit(data_sin)
+
+head(data_limpia)
+```
+Dimensiones de la base luego de eliminar datos perdidos 
+
+```{r}
+dim(data_limpia)
+```
+## 6.14 Estandarizacion de las variables 
+En este paso se va a proceder a corregir el formato de las variables por si presentan alguna diferencia en temas como tilde, espacios
+
+Variables cualitativas
+
+```{r}
+vars_cualitativas <- c(
+  "cliente",
+  "tipo_afiliado",
+  "origen",
+  "destino",
+  "tipo_trailer",
+  "carga",
+  "tipo_ruta"
+)
+```
+
+```{r}
+data_limpia[vars_cualitativas] <- lapply(
+  data_limpia[vars_cualitativas],
+  function(x) {
+    
+    x <- as.character(x)
+    x <- trimws(x)
+    
+    # Convertir valores vacios o textos tipo NA en valores perdidos reales
+    x[x == ""] <- NA
+    x[!is.na(x) & toupper(x) %in% c("NA", "N/A", "NAN", "NULL")] <- NA
+    
+    # Estandarizar texto
+    x <- tolower(x)
+    x <- iconv(x, from = "UTF-8", to = "ASCII//TRANSLIT")
+    
+    # Evitar que los NA se conviertan en NANA
+    x <- ifelse(
+      is.na(x),
+      NA,
+      paste0(
+        toupper(substr(x, 1, 1)),
+        substr(x, 2, nchar(x))
+      )
+    )
+    
+    return(x)
+  }
+)
+```
+
+
+```{r}
+head(data_limpia[, c("origen", "destino", "ruta_origen_destino", "tipo_ruta")], 30)
+```
+```{r}
+problemas_ruta <- data_limpia[
+  is.na(data_limpia$origen) |
+  is.na(data_limpia$destino) |
+  is.na(data_limpia$ruta_origen_destino) |
+  grepl("NANA|�", data_limpia$ruta_origen_destino),
+  c("origen", "destino", "ruta_origen_destino", "tipo_ruta")
+]
+
+head(problemas_ruta, 20)
+```
+
+
+
+Revision del resultado luego de la estandarizacion
+
+```{r}
+head(data_limpia[, c("origen", "destino", "ruta_origen_destino", "tipo_ruta")],30)
+```
+## 6.15 Verificacion de las categorias 
+
+```{r}
+data_limpia$ruta_origen_destino <- paste(
+  data_limpia$origen,
+  data_limpia$destino,
+  sep = " - "
+)
+```
+
+Visualizaicon 
+```{r}
+head(data_limpia[, c("origen", "destino", "ruta_origen_destino", "tipo_ruta")], 30)
+```
+```{r}
+problemas_codificacion <- data_limpia[
+  grepl("\\?", data_limpia$origen) |
+  grepl("\\?", data_limpia$destino) |
+  grepl("\\?", data_limpia$ruta_origen_destino),
+  c("origen", "destino", "ruta_origen_destino")
+]
+
+head(problemas_codificacion, 20)
+```
+### Revision de las variables unicas 
+
+```{r}
+unique(data_limpia$tipo_ruta)
+```
+
+```{r}
+head(unique(data_limpia$ruta_origen_destino), 20)
+```
+
+## 6.16 Correccion de errores. 
+
+Se procede a verificar los valores de `km_recorridos` que no tienen sentido operativo, es decir, aquellos registros con kilómetros iguales a cero o menores que cero. Para un viaje registrado, se esperaría que la distancia recorrida sea mayor a cero
+
+
+```{r}
+summary(data_limpia$km_recorridos)
+```
+```{r}
+km_cero <- sum(data_limpia$km_recorridos == 0, na.rm = TRUE)
+km_negativos <- sum(data_limpia$km_recorridos < 0, na.rm = TRUE)
+
+tabla_inconsistencias_km <- data.frame(
+  Condicion = c("Km iguales a cero", "Km negativos"),
+  Frecuencia = c(km_cero, km_negativos)
+)
+
+tabla_inconsistencias_km
+```
+```{r}
+head(data_limpia[data_limpia$km_recorridos <= 0, ], 50)
+```
+Se evidencia que aparecen km o distancias con cero 
+
+```{r}
+data_sin_errores <- data_limpia[
+  !(data_limpia$km_recorridos <= 0),
+]
+```
+
+Revision del dataset corregido, hemos quitado aquellos registros en los que la variable Km son cero o negativos, con lo cual vamos a tarbajar con datos mas certeros
+
+```{r}
+dim(data_sin_errores)
+```
+## 6.17 Validacion de valores atipicos, los que presentan un comportamiento diferente respecto a los tipos de datos. 
+
+```{r}
+Q1 <- quantile(data_sin_errores$km_recorridos, 0.25)
+Q3 <- quantile(data_sin_errores$km_recorridos, 0.75)
+
+IQR_valor <- IQR(data_sin_errores$km_recorridos)
+
+limite_inferior <- Q1 - 1.5 * IQR_valor
+limite_superior <- Q3 + 1.5 * IQR_valor
+
+limite_inferior
+limite_superior
+```
+## 6.18 Muestra de valores atipicos
+
+```{r}
+valores_atipicos_km <- data_sin_errores[
+  data_sin_errores$km_recorridos < limite_inferior |
+  data_sin_errores$km_recorridos > limite_superior,
+]
+
+head(valores_atipicos_km)
+```
+```{r}
+dim(valores_atipicos_km)
+```
+Hemos revisado la variable km_recorridos y los casos atipicos respecto a los demas datos tenemos un total de 3069 registros
+
+## 6.19 Visualizacion de los datos 
+
+```{r}
+boxplot(
+  data_sin_errores$km_recorridos,
+  horizontal = TRUE,
+  col = "skyblue",
+  border = "darkblue",
+  main = "Cajas y Bigotes de Km Recorridos",
+  xlab = "Km recorridos"
+)
+```
+
+Resultados del analisis de los datos mediante el diagrama de cajas y bigotes para `km_recorridos` muestra que la mayor parte de los viajes se concentra en distancias bajas y medias. Los km cercanos segun lo que se evidencia esta entre a 100 y 300 km, lo que indica que una proporción importante de los viajes se encuentra dentro de ese rango. Asi mismo, se evidencian valores atípicos hacia la parte derecha del gráfico, especialmente por encima del límite superior. Estos valores no necesariamente representan errores, ya que pueden corresponder a rutas largas reales dentro de la operación. Sin embargo, sí deben ser identificados porque pueden afectar medidas como la media y generar una mayor dispersión en el análisis de kilómetros recorridos.
+
+## 6.20  histograma de recorridos
+
+```{r}
+hist(
+  data_sin_errores$km_recorridos,
+  col = "skyblue",
+  border = "darkblue",
+  main = "Histograma de Km Recorridos",
+  xlab = "Km recorridos"
+)
+```
+
+El grafico de histograma de `km_recorridos` permite observar que la distribución no es normal. La mayor concentración de viajes se encuentra en rangos bajos y medios de kilómetros, principalmente entre valores cercanos a 50 y 300 km con un pico de viajes en el rango de 200 km. por lo cual la mayoría de los servicios registrados corresponden a trayectos relativamente cortos o de distancias medias.Podemos ver una distribución sesgada a la derecha tomando en cuenta la cantidad de los viajes en las distancias cortas. Con la distribución se confirma que si bien hay viajes largos dichos son menos frecuentes. 
+Por esta razón, para interpretar los kilómetros recorridos no basta con revisar la media; también es necesario considerar la mediana, los cuartiles y los valores atípicos.
+
+## 6.21 Tendencia de km 
+
+```{r}
+data_sin_errores$fecha_servicio <- as.Date(substr(data_sin_errores$servicio_iniciado, 1, 10))
+
+tendencia_km <- aggregate(
+  km_recorridos ~ fecha_servicio,
+  data = data_sin_errores,
+  FUN = mean
+)
+
+head(tendencia_km)
+```
+Grafico de dispersion
+
+```{r}
+plot(
+  tendencia_km$fecha_servicio,
+  tendencia_km$km_recorridos,
+  type = "l",
+  col = "darkblue",
+  lwd = 2,
+  main = "Tendencia diaria del promedio de Km Recorridos",
+  xlab = "Fecha del servicio",
+  ylab = "Promedio de Km recorridos"
+)
+```
+
+Para el periodo evaluado la dispersion, en el que se evidencia que el pico de los km por ruta estan en el mes de marzo aproximadamente pero ya para los meses poseriores la tendencia se estabiliza con rango de km entre los 120 km y 250 km aproximadamente. Las flutuaciones para final del periodo no evidencian un comportamiento atipico o picos que se tengan que evaluar. 
+
+# 6.22 Estadisticos descriptivos de km_recorridos
+
+```{r}
+estadisticos_km <- data.frame(
+  Estadistico = c(
+    "Media",
+    "Mediana",
+    "Desviacion Estandar",
+    "Minimo",
+    "Maximo",
+    "Q1 25%",
+    "Q2 50%",
+    "Q3 75%"
+  ),
+  Valor = c(
+    round(mean(data_sin_errores$km_recorridos, na.rm = TRUE), 2),
+    round(median(data_sin_errores$km_recorridos, na.rm = TRUE), 2),
+    round(sd(data_sin_errores$km_recorridos, na.rm = TRUE), 2),
+    min(data_sin_errores$km_recorridos, na.rm = TRUE),
+    max(data_sin_errores$km_recorridos, na.rm = TRUE),
+    round(as.numeric(quantile(data_sin_errores$km_recorridos, 0.25, na.rm = TRUE)), 2),
+    round(as.numeric(quantile(data_sin_errores$km_recorridos, 0.50, na.rm = TRUE)), 2),
+    round(as.numeric(quantile(data_sin_errores$km_recorridos, 0.75, na.rm = TRUE)), 2)
+  )
+)
+
+estadisticos_km
+```
+# 6.23 frecuencias para la variable tipo ruta 
+
+```{r}
+tabla_tipo_ruta <- data.frame(sort(table(data_sin_errores$tipo_ruta),
+                                   decreasing = TRUE))
+
+colnames(tabla_tipo_ruta) <- c("Tipo_Ruta", "Frecuencia")
+
+tabla_tipo_ruta
+```
+Validacion de las frecuencias en graficos
+
+```{r}
+barplot(
+  tabla_tipo_ruta$Frecuencia,
+  names.arg = tabla_tipo_ruta$Tipo_Ruta,
+  col = "skyblue",
+  border = "darkblue",
+  main = "Frecuencia por Tipo de Ruta",
+  xlab = "Tipo de ruta",
+  ylab = "Frecuencia"
+)
+```
+
+Evidenciamos que la cantidad de los viajes se concentra principalmente en viajes con rutas cortas, luego medias y las largas con la menor cantidad. 
+
+# 6.24 estandarizacion de km 
+
+```{r}
+data_sin_errores$km_recorridos_est <- scale(data_sin_errores$km_recorridos)
+```
+
+verificamos la estandarización
+
+```{r}
+summary(data_sin_errores$km_recorridos_est)
+```
+
+```{r}
+dim(data_sin_errores)
+
+```
+La estandarización de la variable `km_recorridos` se realizó de manera correcta, ya que la media de la nueva variable km_recorridos_est es cercana a cero. Esto indica que los valores fueron transformados con base en su distancia respecto al promedio original. se evidencia que la base conserva 45.892 registros y aumenta a 21 columnas, debido a la creación de la nueva variable estandarizad que nos permite analizar los km recorridos con escalas comparablres
+
+
+## 6.25 Normalizacion de los min-max para km
+
+```{r}
+data_sin_errores$km_recorridos_norm <- (
+  data_sin_errores$km_recorridos - min(data_sin_errores$km_recorridos)
+) / (
+  max(data_sin_errores$km_recorridos) -
+  min(data_sin_errores$km_recorridos)
+)
+```
+
+Validacion del min y max
+
+```{r}
+min(data_sin_errores$km_recorridos_norm)
+```
+
+Verificamos el valor máximo de la variable normalizada.
+
+```{r}
+max(data_sin_errores$km_recorridos_norm)
+```
+```{r}
+dim(data_sin_errores)
+```
+# 7 Exportas datos para publicar reporte
+
+```{r}
+library(writexl)
+
+write_xlsx(
+  data_sin_errores,
+  "C:/Users/jlparada/OneDrive - TRANSPORTES Y SERVICIOS TRANSER S A/Jorge Luis Parada Moreno/Postgrado/clase/Aprendizaje Automatico para la toma de decisiones/semana 1/Actividad 1/Resultados/base_viajes_limpia.xlsx"
+)
+```
+
+Validacion de los datos generados 
+```{r}
+file.exists("C:/Users/jlparada/OneDrive - TRANSPORTES Y SERVICIOS TRANSER S A/Jorge Luis Parada Moreno/Postgrado/clase/Aprendizaje Automatico para la toma de decisiones/semana 1/Actividad 1/Resultados/base_viajes_limpia.xlsx")
+```
+# 8 Conclusiones
+
+En el analisis exploratorio de la base inicial se indentifo un total de 50210 registros relacionados con viajes, no se presentaron valores faltantes, ni registros dulicados de acuerdo a la validación realizada. 
+En el EDA con la varibale `km_recorridos` se identifico que presentaba 4318 registros con km iguales a cero, los cuales no son logicos para el ejercicio, por lo cual se excluyeron dejando una base de 45892 registros. 
+Se valido la concentracion de los km identificando que se concentran en las rutas cortas con una media de km de 239 y mediana de 179 identificando una distribución sesgada a la derecha.
+Referente a la variable `tipo_ruta` se evidencia la concentracion en rutas cortas, lo que nos permite concluir que en ese tipo de rutas esta la concentracion de los viajes. 
+Para el caso de la variable `ruta_Origen_Destino` evidenciamos algunos problemas en la codificación por lo cual fue requerido realizar una normalizacion de los datos y quitar aquellos caracteres especiales, aqui evidenciamos las frecuencias mas altas y menos por cada ruta encontrando rutas con 1 viaje por lo que se pueden considerar como rutas esporadicas. 
+
+Para todo el proceso se realizo limpieza, estandarizacion, normalizacion y finalmente se exporto el archivo ya depurado y corregido para futuros analisis. 
+
+
